@@ -1,48 +1,34 @@
-console.log("Hello world");
 const express = require("express");
-const app = express();
+const { createConversationEntity } = require("./conversationService");
 
+const app = express();
 app.use(express.json());
 
-app.get("/", (req, res) => {
+app.get("/", (_req, res) => {
   res.send("השרת עובד!");
 });
 
-app.listen(3000, () => {
-  console.log("Server running on port 3000");
+app.post("/conversation", async (req, res) => {
+  const { candidateId, answers } = req.body;
+
+  if (!candidateId || !Array.isArray(answers)) {
+    return res.status(400).json({
+      error: "Missing required fields: candidateId and answers must be provided.",
+    });
+  }
+
+  try {
+    const conversationEntity = await createConversationEntity(candidateId, answers);
+    return res.status(200).json(conversationEntity);
+  } catch (error) {
+    console.error("Error creating conversation entity:", error);
+    return res.status(500).json({ error: error.message || "Internal server error" });
+  }
 });
 
-const { createConversationEntity } = require("./conversationService");
-//const { calculateFinalScore } = require("./scoreService");
-
-async function test() {
-   const candidateId = "candidate123";
-   const answers = [
-
-"כן, אפשר להתחיל",
-
-"פתח תקווה, זמינות מיידית",
-
-"עבדתי כנציגת מכירות בחברת תקשורת, הייתי בקשר יומיומי עם לקוחות וניסיתי לשדרג להם חבילות",
-
-"היה לקוח מאוד כועס שלא רצה לשמוע, הצלחתי להרגיע אותו ובסוף גם למכור לו מוצר, זה היה מאתגר אבל מאוד מספק",
-
-"פחות אהבתי מצבים שלא הצלחתי לסגור עסקה למרות מאמץ",
-
-"כן, הייתי מנסה להבין את ההתנגדות של הלקוח ולהציע פתרון אחר שיותר מתאים לו",
-
-"כן, עבדתי עם יעדים חודשיים וכשראיתי שאני לא עומדת בהם ניסיתי לשפר את הגישה שלי ונשארתי יותר זמן"
-
-]
-
-   try {
-   const conversationEntity = await createConversationEntity(candidateId, answers);
-    console.log("Conversation Entity:", JSON.stringify(conversationEntity, null, 2));
-  } catch (error) {
-     console.error("Error creating conversation entity:", error.message);
-   }
-}
-
-test();
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
 
 
